@@ -1,4 +1,4 @@
-name: Deploy KeyLens
+name: Sync KeyLens build
 
 on:
   push:
@@ -7,11 +7,9 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: sync
   cancel-in-progress: true
 
 env:
@@ -19,7 +17,7 @@ env:
   README_URL: https://aka.doubaocdn.com/s/wuaesEMZ2Y
 
 jobs:
-  build:
+  sync:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,8 +28,6 @@ jobs:
           curl -fsSL "$README_URL" -o README.md
           test -s index.html
           grep -q "KeyLens" index.html
-          mkdir -p site
-          cp index.html site/index.html
 
       - name: Commit synced files
         run: |
@@ -42,13 +38,3 @@ jobs:
             git commit -m "chore: sync KeyLens build"
             git push
           fi
-
-      - uses: actions/configure-pages@v5
-        with:
-          enablement: true
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
-
-      - uses: actions/deploy-pages@v4
