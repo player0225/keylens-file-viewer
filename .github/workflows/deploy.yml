@@ -1,0 +1,54 @@
+name: Deploy KeyLens
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+env:
+  INDEX_URL: https://aka.doubaocdn.com/s/bH8gkhCeQ8
+  README_URL: https://aka.doubaocdn.com/s/wuaesEMZ2Y
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch KeyLens build
+        run: |
+          curl -fsSL "$INDEX_URL" -o index.html
+          curl -fsSL "$README_URL" -o README.md
+          test -s index.html
+          grep -q "KeyLens" index.html
+          mkdir -p site
+          cp index.html site/index.html
+
+      - name: Commit synced files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: sync KeyLens build"
+            git push
+          fi
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - uses: actions/deploy-pages@v4
